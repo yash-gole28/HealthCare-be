@@ -8,6 +8,10 @@ import morgan from "morgan";
 
 import routes from "./routes/index.routes.js"
 
+import dotenv from "dotenv";
+
+dotenv.config();
+
 const app = express();
 
 app.use(cors());
