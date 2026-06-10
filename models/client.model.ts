@@ -25,7 +25,7 @@ const clientSchema =
 
       mobile: {
         type: String,
-        required: true,
+        // required: true,
       },
 
       city: {

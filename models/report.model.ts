@@ -4,7 +4,7 @@ const reportSchema =
   new mongoose.Schema(
     {
       report_id: {
-        type: Number,
+        type: String,
         required: true,
         unique: true,
         index: true,
