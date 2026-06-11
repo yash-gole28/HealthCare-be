@@ -72,7 +72,6 @@ export const clientLogin = async (
       generateRefreshToken({
         id: client._id,
       });
-
     return successResponse(
       res,
       "Client login successful",
@@ -82,7 +81,11 @@ export const clientLogin = async (
 
         refreshToken,
 
-        client,
+        client: {
+          ...client.toObject(),
+
+          type: "client",
+        },
       }
     );
 

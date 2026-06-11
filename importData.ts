@@ -14,19 +14,11 @@ const importData = async () => {
 
   try {
 
-    console.log(
-      "STEP 1 → Starting Script"
-    );
-
     /*
       Connect Database
     */
 
     await connectDB();
-
-    console.log(
-      "STEP 2 → DB Connected"
-    );
 
     /*
       Read Excel File
@@ -37,22 +29,8 @@ const importData = async () => {
         "healthcare dataset.xlsx"
       );
 
-    console.log(
-      "STEP 3 → File Path",
-      filePath
-    );
-
     const workbook =
       xlsx.readFile(filePath);
-
-    console.log(
-      "STEP 4 → Workbook Loaded"
-    );
-
-    console.log(
-      "Sheet Names",
-      workbook.SheetNames
-    );
 
     /*
       Clients Sheet
@@ -68,28 +46,10 @@ const importData = async () => {
       );
     }
 
-    console.log(
-      "STEP 5 → Clients Sheet Found"
-    );
-
     const clientsData: any[] =
       xlsx.utils.sheet_to_json(
         clientsSheet
       );
-
-    console.log(
-      "STEP 6 → Clients Parsed"
-    );
-
-    console.log(
-      "Clients Length",
-      clientsData.length
-    );
-
-    console.log(
-      "First Client",
-      clientsData[0]
-    );
 
     /*
       Reports Sheet
@@ -107,10 +67,6 @@ const importData = async () => {
       );
     }
 
-    console.log(
-      "STEP 7 → Reports Sheet Found"
-    );
-
     const reportsData: any[] =
       xlsx.utils.sheet_to_json(
         reportsSheet
@@ -119,10 +75,6 @@ const importData = async () => {
     const formattedReports =
       reportsData.map(
         (report: any) => {
-
-          /*
-            Convert Excel Date
-          */
 
           const excelDate =
             report.report_date;
@@ -172,10 +124,6 @@ const importData = async () => {
         }
       );
 
-    console.log(
-      "Formatted Report Sample",
-      formattedReports[0]
-    );
 
     const insertedReports =
       await Report.insertMany(
@@ -235,14 +183,6 @@ const importData = async () => {
           formattedClients
         );
 
-      console.log(
-        "STEP 11 → Clients Inserted"
-      );
-
-      console.log(
-        "Inserted Clients Count",
-        insertedClients.length
-      );
 
     } catch (error) {
 
@@ -258,10 +198,6 @@ const importData = async () => {
 
     await Report.deleteMany();
 
-    console.log(
-      "STEP 12 → Old Reports Deleted"
-    );
-
     /*
       Insert Reports
     */
@@ -272,15 +208,6 @@ const importData = async () => {
         await Report.insertMany(
           formattedReports
         );
-
-      console.log(
-        "STEP 13 → Reports Inserted"
-      );
-
-      console.log(
-        "Inserted Reports Count",
-        insertedReports.length
-      );
 
     } catch (error) {
 
