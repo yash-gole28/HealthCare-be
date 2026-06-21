@@ -21,6 +21,7 @@ import Client from "../models/client.model.js";
 import Report from "../models/report.model.js";
 import csv from "csv-parser";
 import { Readable } from "stream";
+import { generateUniqueReportId } from "../utils/generateReportId.js";
 
 export const userLogin = async (
   req: Request,
@@ -608,278 +609,457 @@ export const getReportHistory =
   };
 
 
-export const uploadReport =
-  async (
-    req: any,
-    res: any
-  ) => {
+// export const uploadReport =
+//   async (
+//     req: any,
+//     res: any
+//   ) => {
 
-    try {
+//     try {
 
-      const {
-        clientId,
-      } = req.body;
+//       const {
+//         clientId,
+//       } = req.body;
 
-      if (!clientId) {
+//       if (!clientId) {
 
-        return res.status(400).json({
+//         return res.status(400).json({
 
-          success: false,
+//           success: false,
 
-          message:
-            "Client Id is required",
+//           message:
+//             "Client Id is required",
 
-        });
+//         });
 
-      }
+//       }
 
-      if (!req.file) {
+//       if (!req.file) {
 
-        return res.status(400).json({
+//         return res.status(400).json({
 
-          success: false,
+//           success: false,
 
-          message:
-            "CSV file is required",
+//           message:
+//             "CSV file is required",
 
-        });
+//         });
 
-      }
+//       }
 
-      const rows: any[] =
-        [];
+//       const rows: any[] =
+//         [];
 
-      const stream =
-        Readable.from(
-          req.file.buffer
-        );
+//       const stream =
+//         Readable.from(
+//           req.file.buffer
+//         );
 
-      stream
-        .pipe(csv())
+//       stream
+//         .pipe(csv())
 
-        .on(
-          "data",
-          (
-            row
-          ) => {
+//         .on(
+//           "data",
+//           (
+//             row
+//           ) => {
 
-            rows.push(row);
+//             rows.push(row);
 
-          }
-        )
+//           }
+//         )
 
-        .on(
-          "end",
-          async () => {
+//         .on(
+//           "end",
+//           async () => {
 
-            try {
+//             try {
 
-              if (
-                !rows.length
-              ) {
+//               if (
+//                 !rows.length
+//               ) {
 
-                return res.status(400).json({
+//                 return res.status(400).json({
 
-                  success: false,
+//                   success: false,
 
-                  message:
-                    "CSV contains no records",
+//                   message:
+//                     "CSV contains no records",
 
-                });
+//                 });
 
-              }
+//               }
 
-              /*
-                Validate Columns
-              */
+//               /*
+//                 Validate Columns
+//               */
 
-              const requiredColumns = [
+//               const requiredColumns = [
 
-                "report_date",
+//                 "report_date",
 
-                "hemoglobin",
+//                 "hemoglobin",
 
-                "vitamin_d",
+//                 "vitamin_d",
 
-                "cholesterol",
+//                 "cholesterol",
 
-                "blood_sugar_fasting",
+//                 "blood_sugar_fasting",
 
-                "creatinine",
+//                 "creatinine",
 
-                "urine_protein",
+//                 "urine_protein",
 
-                "bmi",
+//                 "bmi",
 
-                "doctor_notes",
+//                 "doctor_notes",
 
-              ];
+//               ];
 
-              const csvColumns =
-                Object.keys(
-                  rows[0]
-                );
+//               const csvColumns =
+//                 Object.keys(
+//                   rows[0]
+//                 );
 
-              const missingColumns =
-                requiredColumns.filter(
-                  (
-                    column
-                  ) =>
-                    !csvColumns.includes(
-                      column
-                    )
-                );
+//               const missingColumns =
+//                 requiredColumns.filter(
+//                   (
+//                     column
+//                   ) =>
+//                     !csvColumns.includes(
+//                       column
+//                     )
+//                 );
 
-              if (
-                missingColumns.length
-              ) {
+//               if (
+//                 missingColumns.length
+//               ) {
 
-                return res.status(400).json({
+//                 return res.status(400).json({
 
-                  success: false,
+//                   success: false,
 
-                  message:
-                    `Missing columns: ${missingColumns.join(", ")}`,
+//                   message:
+//                     `Missing columns: ${missingColumns.join(", ")}`,
 
-                });
+//                 });
 
-              }
+//               }
 
-              /*
-                Existing Reports Count
-              */
+//               /*
+//                 Existing Reports Count
+//               */
 
-              const existingReportsCount =
-                await Report.countDocuments({
+//               const existingReportsCount =
+//                 await Report.countDocuments({
 
-                  client_id:
-                    Number(
-                      clientId
-                    ),
+//                   client_id:
+//                     Number(
+//                       clientId
+//                     ),
 
-                });
+//                 });
 
-              /*
-                Prepare Reports
-              */
+//               /*
+//                 Prepare Reports
+//               */
 
-              const reports =
-                rows.map(
-                  (
-                    row: any,
-                    index: number
-                  ) => ({
+//               const reports =
+//                 rows.map(
+//                   (
+//                     row: any,
+//                     index: number
+//                   ) => ({
 
-                    report_id:
+//                     report_id:
 
-                      `RPT${clientId}${existingReportsCount +
-                      index +
-                      1
-                      }`,
+//                       `RPT${clientId}${existingReportsCount +
+//                       index +
+//                       1
+//                       }`,
 
-                    client_id:
-                      Number(
-                        clientId
-                      ),
+//                     client_id:
+//                       Number(
+//                         clientId
+//                       ),
 
-                    report_date:
-                      new Date(
-                        row.report_date
-                      ),
+//                     report_date:
+//                       new Date(
+//                         row.report_date
+//                       ),
 
-                    hemoglobin:
-                      Number(
-                        row.hemoglobin
-                      ),
+//                     hemoglobin:
+//                       Number(
+//                         row.hemoglobin
+//                       ),
 
-                    vitamin_d:
-                      Number(
-                        row.vitamin_d
-                      ),
+//                     vitamin_d:
+//                       Number(
+//                         row.vitamin_d
+//                       ),
 
-                    cholesterol:
-                      Number(
-                        row.cholesterol
-                      ),
+//                     cholesterol:
+//                       Number(
+//                         row.cholesterol
+//                       ),
 
-                    blood_sugar_fasting:
-                      Number(
-                        row.blood_sugar_fasting
-                      ),
+//                     blood_sugar_fasting:
+//                       Number(
+//                         row.blood_sugar_fasting
+//                       ),
 
-                    creatinine:
-                      Number(
-                        row.creatinine
-                      ),
+//                     creatinine:
+//                       Number(
+//                         row.creatinine
+//                       ),
 
-                    urine_protein:
-                      row.urine_protein,
+//                     urine_protein:
+//                       row.urine_protein,
 
-                    bmi:
-                      Number(
-                        row.bmi
-                      ),
+//                     bmi:
+//                       Number(
+//                         row.bmi
+//                       ),
 
-                    doctor_notes:
-                      row.doctor_notes,
+//                     doctor_notes:
+//                       row.doctor_notes,
 
-                  })
-                );
+//                   })
+//                 );
 
-              /*
-                Insert Reports
-              */
+//               /*
+//                 Insert Reports
+//               */
 
-              const insertedReports =
-                await Report.insertMany(
-                  reports
-                );
+//               const insertedReports =
+//                 await Report.insertMany(
+//                   reports
+//                 );
 
-              return res.status(200).json({
+//               return res.status(200).json({
 
-                success: true,
+//                 success: true,
 
-                message:
-                  "Reports uploaded successfully",
+//                 message:
+//                   "Reports uploaded successfully",
 
-                count:
-                  insertedReports.length,
+//                 count:
+//                   insertedReports.length,
 
-              });
+//               });
 
-            } catch (error) {
+//             } catch (error) {
 
-              console.log(
-                error
-              );
+//               console.log(
+//                 error
+//               );
 
-              return res.status(500).json({
+//               return res.status(500).json({
 
-                success: false,
+//                 success: false,
 
-                message:
-                  "Failed to save reports",
+//                 message:
+//                   "Failed to save reports",
 
-              });
+//               });
 
-            }
+//             }
 
-          }
-        );
+//           }
+//         );
 
-    } catch (error) {
+//     } catch (error) {
 
-      console.log(error);
+//       console.log(error);
 
-      return res.status(500).json({
+//       return res.status(500).json({
 
+//         success: false,
+
+//         message:
+//           "Upload failed",
+
+//       });
+
+//     }
+
+//   };
+
+export const uploadReport = async (
+  req: any,
+  res: any
+) => {
+  try {
+    const { clientId } = req.body;
+
+    if (!clientId) {
+      return res.status(400).json({
         success: false,
-
-        message:
-          "Upload failed",
-
+        message: "Client Id is required",
       });
-
     }
 
-  };
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: "CSV file is required",
+      });
+    }
+
+    const rows: any[] = [];
+
+    Readable.from(req.file.buffer)
+      .pipe(csv())
+
+      .on("data", (row) => {
+        rows.push(row);
+      })
+
+      .on("end", async () => {
+        try {
+          if (!rows.length) {
+            return res.status(400).json({
+              success: false,
+              message:
+                "CSV contains no records",
+            });
+          }
+
+          const requiredColumns = [
+            "report_date",
+            "hemoglobin",
+            "vitamin_d",
+            "cholesterol",
+            "blood_sugar_fasting",
+            "creatinine",
+            "urine_protein",
+            "bmi",
+            "doctor_notes",
+          ];
+
+          const csvColumns = Object.keys(
+            rows[0]
+          );
+
+          const missingColumns =
+            requiredColumns.filter(
+              (column) =>
+                !csvColumns.includes(column)
+            );
+
+          if (missingColumns.length) {
+            return res.status(400).json({
+              success: false,
+              message: `Missing columns: ${missingColumns.join(
+                ", "
+              )}`,
+            });
+          }
+
+          const reports = await Promise.all(
+            rows.map(async (row) => {
+              const reportId =
+                await generateUniqueReportId(
+                  Number(clientId)
+                );
+
+              return {
+                report_id: reportId,
+
+                client_id: Number(clientId),
+
+                report_date: new Date(
+                  row.report_date
+                ),
+
+                hemoglobin: Number(
+                  row.hemoglobin
+                ),
+
+                vitamin_d: Number(
+                  row.vitamin_d
+                ),
+
+                cholesterol: Number(
+                  row.cholesterol
+                ),
+
+                blood_sugar_fasting:
+                  Number(
+                    row.blood_sugar_fasting
+                  ),
+
+                creatinine: Number(
+                  row.creatinine
+                ),
+
+                urine_protein:
+                  row.urine_protein,
+
+                bmi: Number(row.bmi),
+
+                doctor_notes:
+                  row.doctor_notes,
+              };
+            })
+          );
+
+          console.log(
+            "Generated IDs:",
+            reports.map(
+              (report) => report.report_id
+            )
+          );
+
+          const insertedReports =
+            await Report.insertMany(
+              reports,
+              {
+                ordered: true,
+              }
+            );
+
+          return res.status(200).json({
+            success: true,
+            message:
+              "Reports uploaded successfully",
+            count:
+              insertedReports.length,
+          });
+        } catch (error: any) {
+          console.error(error);
+
+          if (error.code === 11000) {
+            return res.status(409).json({
+              success: false,
+              message:
+                "Duplicate report ID detected. Please try again.",
+            });
+          }
+
+          return res.status(500).json({
+            success: false,
+            message:
+              "Failed to save reports",
+          });
+        }
+      })
+
+      .on("error", (error) => {
+        console.error(error);
+
+        return res.status(500).json({
+          success: false,
+          message:
+            "Failed to parse CSV",
+        });
+      });
+  } catch (error) {
+    console.error(error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Upload failed",
+    });
+  }
+};
